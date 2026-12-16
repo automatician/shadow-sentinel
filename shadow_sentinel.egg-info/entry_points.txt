@@ -1,2 +1,0 @@
-[console_scripts]
-sentinel = shadow_sentinel.core:cli_main

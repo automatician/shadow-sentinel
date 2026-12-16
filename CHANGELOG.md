@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.1] - 2026-12-16
+
+### Fixed
+- **Inline 10-Copy Ring-Buffer Enforcement**: `record_backup()` now enforces `MAX_COPIES_PER_TIER`
+  immediately under `index_lock()` (removing oldest `.bak` and paired `.diff` twins in real time)
+  and the daemon runs a lightweight 5-minute 500 MB cap check (`CAP_CHECK_INTERVAL_SEC = 300`).
+- **Lock-Safe Pruning & Index Scan**: Wrapped `auto_prune_backups()` in `index_lock()` with
+  deadlock-free index reloads and `OSError`-resilient scanning in `_load_index_unlocked()`.
+- **Marker Removal Gating & Watch Cleanup**: Added `is_under_any_marker()` gating in write/delete
+  handlers and `inotify_rm_watch` cleanup plus new-root registration during marker hot-reloads.
+- **Restore Source Protection & Defensive Rendering**: Protected the active restore source from
+  pre-restore rotation (`protect_bak`), caught target-write `OSError` cleanly, and guarded
+  `render_table()` against `size_bytes=None`.
+- **Linux Runtime Hardening**: Guarded Ubuntu `apport_python_hook` under `python3 -m`, fixed
+  `BrokenPipeError` on CLI pipes, moved `SIGTERM`/`SIGINT` registration exclusively into the
+  daemon with async-signal-safe handling, and excluded `.tmp_sentinel_*` temp files from watches.
+- **Packaging & Installer Compatibility**: Updated `pyproject.toml` license metadata for broad
+  `setuptools` compatibility and hardened `install.sh` (`PIPX_BIN_DIR` and `sentinel` binary
+  resolution).
+
 ## [2.1.0] - 2026-10-21
 
 ### Added

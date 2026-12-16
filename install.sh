@@ -35,8 +35,13 @@ echo -e " ${CLR_ICE}[1/3] Installing shadow-sentinel...${CLR_RESET}"
 INSTALLED=false
 
 if command -v pipx &> /dev/null; then
-    if pipx install shadow-sentinel --force > /dev/null 2>&1; then
+    if PIPX_BIN_DIR=/usr/local/bin pipx install shadow-sentinel --force > /dev/null 2>&1; then
         INSTALLED=true
+    elif pipx install shadow-sentinel --force > /dev/null 2>&1; then
+        INSTALLED=true
+        if [ -x /root/.local/bin/sentinel ] && [ ! -e /usr/local/bin/sentinel ]; then
+            ln -sf /root/.local/bin/sentinel /usr/local/bin/sentinel
+        fi
     fi
 fi
 
@@ -46,14 +51,27 @@ if [ "$INSTALLED" = false ]; then
     fi
 fi
 
+if [ "$INSTALLED" = false ]; then
+    echo -e "${CLR_YELLOW}[ERROR] Installation failed. Please check Python/pipx availability.${CLR_RESET}"
+    exit 1
+fi
+
 # 3. Systemd-Dienst aktivieren & neu starten
 echo -e " ${CLR_ICE}[2/3] Configuring systemd background daemon...${CLR_RESET}"
+SENTINEL_BIN=""
 if command -v sentinel &> /dev/null; then
-    sentinel service install > /dev/null 2>&1 || true
-    sentinel restart > /dev/null 2>&1 || true
-elif [ -f /usr/local/bin/sentinel ]; then
-    /usr/local/bin/sentinel service install > /dev/null 2>&1 || true
-    /usr/local/bin/sentinel restart > /dev/null 2>&1 || true
+    SENTINEL_BIN="$(command -v sentinel)"
+elif [ -x /usr/local/bin/sentinel ]; then
+    SENTINEL_BIN="/usr/local/bin/sentinel"
+elif [ -x /root/.local/bin/sentinel ]; then
+    SENTINEL_BIN="/root/.local/bin/sentinel"
+fi
+
+if [ -n "$SENTINEL_BIN" ]; then
+    "$SENTINEL_BIN" service install
+else
+    echo -e "${CLR_YELLOW}[WARN] Could not locate 'sentinel' binary to configure systemd service.${CLR_RESET}"
+    exit 1
 fi
 
 echo -e " ${CLR_ICE}[3/3] Verifying installation...${CLR_RESET}"

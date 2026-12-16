@@ -1,0 +1,12 @@
+{
+  "version": "2.1.1",
+  "date": "2026-12-16",
+  "title": "Inline Ring-Buffer Rotation, Lock-Safe Pruning & Marker Gating",
+  "highlights": [
+    "Immediate inline 10-copy ring-buffer rotation in record_backup() plus 5-minute 500 MB cap checks",
+    "Lock-safe auto_prune_backups() and OSError-resilient index scanning without race conditions",
+    "Active marker gating (is_under_any_marker) and inotify_rm_watch cleanup on marker hot-reload",
+    "Restore source protection, Ubuntu apport/BrokenPipe/signal hardening and setuptools packaging fix"
+  ],
+  "upgrade_command": "pip install --upgrade shadow-sentinel && sentinel restart"
+}

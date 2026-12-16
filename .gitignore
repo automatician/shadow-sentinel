@@ -1,0 +1,19 @@
+# Python caches & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+build/
+dist/
+*.egg-info/
+*.egg
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Local runtime & internal docs
+sentinel_marker
+ssot-manuals/
+*.swp
+*.swo
+.DS_Store
