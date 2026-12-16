@@ -57,9 +57,10 @@ when trying to protect their work on Linux:
 
 This documentation serves as the Single Source of Truth (SSOT) for both production releases:
 - **Version 1.0.1 (Stable Baseline)**: Legacy baseline package available via PyPI `1.0.1`.
-- **Version 2.1.0 (Current Major Release)**: Multi-tenant path-hashing, immutable backup IDs,
-  explicit restore verification, ANSI-decoupled column alignment, interactive TUI, decade cascade,
-  nano viewer, marker migration assistant, and self-cleaning lifecycle.
+- **Version 2.1.1 (Current Release)**: Multi-tenant path-hashing, immutable backup IDs, explicit
+  restore verification with source protection, inline 10-copy ring-buffer rotation, lock-safe
+  pruning, active marker gating & watch cleanup, ANSI-decoupled column alignment, interactive TUI,
+  decade cascade, nano viewer, marker migration assistant, and hardened Linux runtime lifecycle.
 
 Every section and feature below is explicitly tagged with its supported version.
 
@@ -67,32 +68,33 @@ Every section and feature below is explicitly tagged with its supported version.
 
 ## Version Comparison
 
-| Architectural Feature | Version 1.0.1 (Baseline) | Version 2.1.0 (Current Major) |
+| Architectural Feature | Version 1.0.1 (Baseline) | Version 2.1.1 (Current) |
 | :--- | :--- | :--- |
 | **Kernel inotify (libc.so.6 ctypes)** | Yes (Zero deps) | Yes (Zero deps) |
 | **Marker Parameters** | 1 Parameter: `<size_mb>` | 3 Parameters: `<size_mb> [start] [end]` |
 | **Marker Migration Assistant** | Not available | Auto-detects & migrates legacy markers |
-| **Subfolder Policy Handling** | Parent inheritance only | Deepest marker wins (Longest prefix) |
+| **Subfolder Policy Handling** | Parent inheritance only | Deepest marker wins + hot-reload cleanup |
 | **Multi-Tenant Path-Hashing** | Flat vault namespace | 6-char dir hash (zero collisions) |
 | **Backup Revision IDs** | Dynamic index numbering | Immutable IDs + restore confirmation |
-| **Backup Buffer Type** | Single 10-revision FIFO | Decade-Tier Cascade (T1..T128) |
+| **Backup Buffer Type** | Single 10-revision FIFO | Decade-Tier Cascade (T1..T128, inline cap) |
 | **Max Retention Window** | 14 Days flat (all files) | Scaled: T1-4 14d, T5-9 60d, T10+ 365d |
 | **Diff Retention Lifecycle** | 30 Days flat logs | 1:1 Twin with matching `.bak` file |
-| **Directory Ceiling Emergency Cap** | 500 MB (prunes to 80%) | 500 MB (prunes to 80%) |
+| **Directory Ceiling Emergency Cap** | 500 MB (prunes to 80%) | 500 MB (5-min check, lock-safe prune to 80%) |
 | **Vault Ejection for Giant Files** | Yes (ejects > MB limit) | Yes (ejects > MB limit) |
-| **Restore Undo-Safety** | Yes (Loop-coupled) | Yes (Loop-coupled + path verify) |
+| **Restore Undo-Safety** | Yes (Loop-coupled) | Yes (Loop-coupled + path verify + source lock) |
 | **Terminal Display Mode** | Complete scrollable table | Interactive As-You-Type Live Explorer |
 | **Terminal Input Ergonomics** | Standard prompt | 2-line layout + ANSI-aligned columns |
 | **Search Engine** | Argument filter: `sentinel <term>` | Live wildcard (*) OR content grep |
 | **Direct File Inspection** | CLI only | Direct nano view (`sentinel nano <ID>`) |
 | **File Type Visual Classification** | Plain text paths | Functional extension icons (`📚`, `🐍`) |
-| **Catalog Integrity** | Append-only index | Self-healing (auto-purges ghost files) |
+| **Catalog Integrity** | Append-only index | Self-healing, lock-safe & OSError-resilient |
 | **Zombie Process Reaper** | Manual pkill required | Auto-terminates orphan daemons on boot |
+| **Linux Runtime Hardening** | Standard signals | `apport` guard, pipe-safe CLI, async signals |
 | **Automated Update Notifier** | Not available | Strict SemVer PyPI check + `whatsnew` |
 
 ---
 
-## The AI Agent Dilemma [Applies to v1.0.1 and v2.1.0]
+## The AI Agent Dilemma [Applies to v1.0.1 and v2.1.1]
 
 Autonomous AI coding agents, Copilots, and LLM automation pipelines are transforming development.
 However, they introduce a terrifying new failure mode: **silent, automated destruction of code**.
@@ -123,7 +125,7 @@ The microsecond an AI agent or automated script calls `write()` or overwrites a 
 
 ---
 
-## Core Engine Capabilities (Available in v1.0.1 and v2.1.0)
+## Core Engine Capabilities (Available in v1.0.1 and v2.1.1)
 
 1. **Decentralized Marker Control (`sentinel_marker`)**:
    - No tedious editing of central configuration files.
@@ -154,11 +156,11 @@ The microsecond an AI agent or automated script calls `write()` or overwrites a 
 
 ---
 
-## Major Architecture Additions in Version 2.1.0
+## Major Architecture Additions in Version 2.1.x (Current: v2.1.1)
 
 ### 1. Decade-Tier Cascade Ring Buffers (Up to Tier 128)
 Rather than a single FIFO buffer that risks being pushed out by rapid repetitive loops,
-v2.1.0 provides a geometric order-of-magnitude cascade ($3 \times 10^{(k-1)}$ seconds):
+v2.1.x provides a geometric order-of-magnitude cascade ($3 \times 10^{(k-1)}$ seconds):
 - **Tier 1 (3s):** Immediate typos and terminal misclicks (spans 30 seconds).
 - **Tier 2 (30s):** Rapid script loops and syntax breakages (spans 5 minutes).
 - **Tier 3 (300s):** 5-minute session checkpoints (spans 50 minutes).
@@ -185,7 +187,7 @@ writes arrive. Restoring via `sentinel restore <ID>` or interactive mode verifie
 revision and full target path with explicit confirmation safety.
 
 ### 4. Hierarchical Range Markers & Nested Subfolder Overrides
-v2.1.0 supports fine-grained tuning per folder via a 3-parameter marker format:
+v2.1.x supports fine-grained tuning per folder via a 3-parameter marker format:
 ```text
 [max_size_mb] [start_tier] [end_tier]
 ```
@@ -194,7 +196,7 @@ v2.1.0 supports fine-grained tuning per folder via a 3-parameter marker format:
 Nested subdirectories automatically override parent policies using longest-prefix matching.
 
 ### 5. Marker Migration Assistant
-v2.1.0 detects legacy single-parameter markers (e.g. `5` or empty files) and automatically
+v2.1.x detects legacy single-parameter markers (e.g. `5` or empty files) and automatically
 prompts the admin to upgrade them to the modern 3-parameter format (`5 1 4`), preserving existing
 size limits while activating the cascade.
 
@@ -238,6 +240,24 @@ Sentinel periodically performs a non-blocking 1-second check against PyPI and on
 the remote version is strictly greater than the installed release. Run `sentinel whatsnew` at any
 time to view structured patch highlights for the current release.
 
+### 12. Inline Ring-Buffer Rotation, Lock-Safe Pruning & Runtime Hardening (v2.1.1)
+Under sustained high-frequency write workloads (such as streaming logs or SQLite WAL/SHM files),
+v2.1.1 enforces hard operational guarantees:
+- **Immediate Inline Rotation:** `record_backup()` enforces the 10-copy ring buffer per tier and
+  path hash directly on every write under `index_lock()`, removing the oldest `.bak` and paired
+  `.diff` twins in real time instead of waiting for periodic cleanup.
+- **Lock-Safe & Race-Free Pruning:** `auto_prune_backups()` runs strictly under `index_lock()`
+  with deadlock-free reloads and `OSError`-resilient index scanning.
+- **Active Marker Gating & Watch Cleanup:** Removing a `sentinel_marker` immediately stops
+  recording events for that tree (`is_under_any_marker()`) and releases obsolete kernel watches
+  via `inotify_rm_watch` during hot-reload.
+- **Restore Source Protection:** Active restore sources are protected from pre-restore rotation
+  (`protect_bak`), ensuring a pre-restore safety snapshot can never evict the revision being
+  restored.
+- **Linux Runtime Hardening:** Guards against Ubuntu `apport_python_hook` crashes under
+  `python3 -m`, eliminates `BrokenPipeError` tracebacks on CLI pipes (`sentinel | head`), keeps
+  daemon signal handling async-signal-safe, and excludes `.tmp_sentinel_*` staging files.
+
 ---
 
 ## Automated Disk Sanitation & Retention Doctrine
@@ -249,19 +269,23 @@ time to view structured patch highlights for the current release.
 4. **Emergency Storage Ceiling (500 MB Cap)**: Purges oldest revisions to 80% (400 MB) if exceeded.
 5. **Active Vault Ejection**: Files exceeding the size limit in `sentinel_marker` are purged.
 
-### Retention Rules in Version 2.1.0:
-1. **Version Cap per Tier & Path Hash**: Each active tier retains strictly its 10 newest `.bak`
-   files isolated per directory hash.
+### Retention Rules in Version 2.1.1:
+1. **Inline Version Cap per Tier & Path Hash**: Each active tier strictly retains its 10 newest
+   `.bak` files (and paired `.diff` twins) isolated per directory hash, enforced immediately on
+   every backup write under `index_lock()`.
 2. **Tier-Based Retention Schedule (from backup creation date)**:
    - **Tiers 1 to 4**: Retained for **2 Weeks (14 Days)**.
    - **Tiers 5 to 9**: Retained for **2 Months (60 Days)**.
    - **Tier 10 and above**: Retained for **12 Months (365 Days / 1 Year)**.
 3. **Diff Twin Lifecycle**: Unified diff files (`.diff`) are 1:1 twins of their respective `.bak`
    files. A diff file is never expired prematurely and lives as long as its corresponding backup.
-4. **Emergency Storage Ceiling (500 MB Cap)**: Purges oldest revisions to 80% (400 MB) if exceeded.
+4. **Emergency Storage Ceiling (500 MB Cap)**: Checked every 5 minutes (`300s`) and during full
+   prune sweeps; lock-safely purges oldest revisions down to 80% (400 MB) if exceeded.
 5. **Active Vault Ejection**: Files exceeding the size limit are immediately purged from vault.
 
-*The pruning engine runs automatically every 6 hours and immediately upon service startup.*
+*The 10-copy ring buffer is enforced inline on every backup write, the 500 MB storage ceiling is
+checked every 5 minutes, and the full age-based pruning sweep runs every 6 hours and immediately
+upon service startup.*
 
 ---
 
@@ -380,7 +404,7 @@ sudo sentinel service install
 
 ---
 
-## Storage & Configuration [v1.0.1 & v2.1.0]
+## Storage & Configuration [v1.0.1 & v2.1.1]
 
 ### Linux FHS Standard Paths:
 - **Root Daemon:** `/var/lib/shadow-sentinel/`
