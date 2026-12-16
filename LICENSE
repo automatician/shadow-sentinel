@@ -1,6 +1,14 @@
 Creative Commons Attribution-ShareAlike 3.0 Germany (CC BY-SA 3.0 DE)
+SPDX-License-Identifier: CC-BY-SA-3.0
 
 Copyright (c) 2026 automatician (Torsten Frieser), Germany / Saxony / Zittau.
+All rights reserved.
+
+Scope:
+  This license applies uniformly to all versions, releases, branches, source code,
+  scripts, packaging metadata, and documentation of Shadow Sentinel (including
+  v1.x, v2.x, and all future versions), unless explicitly noted otherwise in an
+  individual file.
 
 You are free to:
   Share — copy and redistribute the material in any medium or format
@@ -16,3 +24,7 @@ Under the following terms:
 
 No additional restrictions — You may not apply legal terms or technological measures
 that legally restrict others from doing anything the license permits.
+
+Official License References:
+  Human-readable summary (Deed): https://creativecommons.org/licenses/by-sa/3.0/de/
+  Full Legal Code:               https://creativecommons.org/licenses/by-sa/3.0/de/legalcode
