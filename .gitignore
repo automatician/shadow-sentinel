@@ -14,6 +14,8 @@ venv/
 # Local runtime & internal docs
 sentinel_marker
 ssot-manuals/
+*.mp4
+*.tape
 *.swp
 *.swo
 .DS_Store
